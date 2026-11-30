@@ -9,6 +9,7 @@ class Transaction {
   final String? note;
   final int accountId;
   final int? toAccountId;
+  final String? imagePath;
 
   Transaction({
     this.id,
@@ -21,6 +22,7 @@ class Transaction {
     required this.accountId,
     this.toAccountId,
     this.note,
+    this.imagePath,
   });
 
   Map<String, dynamic> toMap() {
@@ -35,6 +37,7 @@ class Transaction {
       'note': note,
       'account_id': accountId,
       'to_account_id': toAccountId,
+      'image_path': imagePath,
     };
   }
 
@@ -50,6 +53,7 @@ class Transaction {
       note: map['note'] as String?,
       accountId: map['account_id'] as int,
       toAccountId: map['to_account_id'] as int?,
+      imagePath: map['image_path'] as String?,
     );
   }
 }

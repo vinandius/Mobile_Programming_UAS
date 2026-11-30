@@ -96,6 +96,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(width: 120, child: Text('Current Password')),
               SizedBox(height: 5),

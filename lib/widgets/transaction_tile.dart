@@ -9,8 +9,14 @@ import '../utils/helpers.dart';
 class TransactionTile extends ConsumerWidget {
   final Transaction transaction;
   final VoidCallback? onTap;
+  final VoidCallback? onDelete;
 
-  const TransactionTile({super.key, required this.transaction, this.onTap});
+  const TransactionTile({
+    super.key,
+    required this.transaction,
+    this.onTap,
+    this.onDelete,
+  });
 
   IconData _iconFor(String category) {
     for (final c in [...expenseCategories, ...incomeCategories]) {
@@ -47,9 +53,14 @@ class TransactionTile extends ConsumerWidget {
         ),
         title: Text(t.title),
         subtitle: Text(subtitle),
-        trailing: Text(
-          '$sign${formatRupiah(t.nominal)}',
-          style: TextStyle(color: color, fontWeight: FontWeight.bold),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '$sign${formatRupiah(t.nominal)}',
+              style: TextStyle(color: color, fontWeight: FontWeight.bold),
+            ),
+          ],
         ),
       ),
     );

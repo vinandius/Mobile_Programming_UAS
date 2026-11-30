@@ -32,7 +32,7 @@ class StatsmodeSelector extends StatelessWidget {
         child: DropdownButton<StatsMode>(
           value: value,
           isDense: true,
-          iconEnabledColor: Colors.white,
+          iconEnabledColor: Colors.black,
           dropdownColor: Colors.white,
           borderRadius: BorderRadius.circular(8),
           style: TextStyle(color: Colors.black),

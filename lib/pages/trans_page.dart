@@ -26,7 +26,7 @@ class TransPage extends ConsumerWidget {
           bottom: const TabBar(
             labelColor: Colors.black,
             unselectedLabelColor: Colors.grey,
-            indicatorColor: Colors.white,
+            indicatorColor: Color(0xFF00897B),
             tabs: [
               Tab(text: 'Daily'),
               Tab(text: 'Calendar'),
@@ -54,6 +54,8 @@ class TransPage extends ConsumerWidget {
           ],
         ),
         floatingActionButton: FloatingActionButton(
+          backgroundColor: Color(0xFF00897B),
+          foregroundColor: Colors.white,
           onPressed: () {
             Navigator.push(
               context,

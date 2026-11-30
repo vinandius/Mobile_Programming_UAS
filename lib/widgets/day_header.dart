@@ -12,7 +12,7 @@ class DayHeader extends StatelessWidget {
     final s = daygroup.summary;
 
     return Container(
-      color: Colors.grey,
+      color: Colors.grey.shade100,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
       child: Row(
         children: [

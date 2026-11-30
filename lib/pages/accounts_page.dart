@@ -49,7 +49,7 @@ class AccountsPage extends ConsumerWidget {
 
   Widget _groupHeader(String group, int total) {
     return Container(
-      color: Colors.grey.shade200,
+      color: Colors.grey.shade50,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
@@ -86,11 +86,6 @@ class AccountsPage extends ConsumerWidget {
               fontWeight: FontWeight.bold,
               color: balance < 0 ? expenseColor : Colors.black87,
             ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.edit_outlined, size: 20),
-            tooltip: 'Edit account',
-            onPressed: () => _openForm(context, existing: a),
           ),
         ],
       ),
@@ -141,7 +136,6 @@ class AccountsPage extends ConsumerWidget {
           ),
         ),
         data: (accounts) {
-          // urutan group tetap; group tak dikenal (kalau ada) ditaruh di belakang
           final groupNames = <String>{
             ..._groups,
             ...accounts.map((a) => a.group),

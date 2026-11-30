@@ -33,9 +33,9 @@ class AccountDetailPage extends ConsumerWidget {
           centerTitle: false,
           actions: const [_PeriodAction()],
           bottom: const TabBar(
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: Colors.white,
+            labelColor: Colors.black,
+            unselectedLabelColor: Colors.grey,
+            indicatorColor: Color(0xFF00897B),
             tabs: [
               Tab(text: 'Daily'),
               Tab(text: 'Monthly'),

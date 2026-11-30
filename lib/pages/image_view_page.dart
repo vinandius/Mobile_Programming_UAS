@@ -3,11 +3,11 @@ import 'package:image_picker/image_picker.dart' show XFile;
 
 import '../widgets/attached_image.dart';
 
-class ImageViewerPage extends StatelessWidget {
+class ImageViewPage extends StatelessWidget {
   final XFile? picked;
   final String? savedImageName;
 
-  const ImageViewerPage({super.key, this.picked, this.savedImageName});
+  const ImageViewPage({super.key, this.picked, this.savedImageName});
 
   @override
   Widget build(BuildContext context) {

@@ -9,6 +9,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../models/accounts.dart';
 import '../models/transaction.dart';
 import '../models/user.dart';
+import '../utils/image_store.dart';
 
 enum ChangeEmailResult { success, wrongPassword, emailTaken }
 
@@ -108,6 +109,18 @@ class DbHelper {
         rethrow;
       }
     }
+
+    if (version < 4) {
+      db.execute('BEGIN');
+      try {
+        db.execute('ALTER TABLE transactions ADD COLUMN image_path TEXT');
+        db.execute('PRAGMA user_version = 4');
+        db.execute('COMMIT');
+      } catch (e) {
+        db.execute('ROLLBACK');
+        rethrow;
+      }
+    }
   }
 
   String _hash(String password) {
@@ -163,7 +176,7 @@ class DbHelper {
     if (owner.isEmpty) return ChangeEmailResult.wrongPassword;
 
     final taken = db.select(
-      'SELECT id FROM users WHERE email = ? and id != ?',
+      'SELECT id FROM users WHERE email = ? AND id != ?',
       [newEmail, userId],
     );
     if (taken.isNotEmpty) return ChangeEmailResult.emailTaken;
@@ -240,6 +253,18 @@ class DbHelper {
 
   Future<void> deleteAccount(int accountId) async {
     final db = await database;
+
+    final images = db
+        .select(
+          '''
+          SELECT image_path FROM transactions
+          WHERE (account_id = ? OR to_account_id = ?) AND image_path IS NOT NULL
+          ''',
+          [accountId, accountId],
+        )
+        .map((r) => r['image_path'] as String)
+        .toList();
+
     db.execute('BEGIN');
     try {
       db.execute(
@@ -252,6 +277,10 @@ class DbHelper {
       db.execute('ROLLBACK');
       rethrow;
     }
+
+    for (final name in images) {
+      await ImageStore.delete(name);
+    }
   }
 
   Future<void> addTransaction(Transaction t) async {
@@ -260,8 +289,8 @@ class DbHelper {
       '''
       INSERT INTO transactions
         (user_id, title, nominal, type, category, date, note,
-        account_id, to_account_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        account_id, to_account_id, image_path)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ''',
       [
         t.userId,
@@ -273,6 +302,7 @@ class DbHelper {
         t.note,
         t.accountId,
         t.toAccountId,
+        t.imagePath,
       ],
     );
   }
@@ -292,7 +322,7 @@ class DbHelper {
       '''
       UPDATE transactions
       SET title = ?, nominal = ?, type = ?, category = ?, date = ?,
-          note = ?, account_id = ?, to_account_id = ?
+          note = ?, account_id = ?, to_account_id = ?, image_path = ?
       WHERE id = ?
       ''',
       [
@@ -304,6 +334,7 @@ class DbHelper {
         t.note,
         t.accountId,
         t.toAccountId,
+        t.imagePath,
         t.id,
       ],
     );
@@ -311,6 +342,13 @@ class DbHelper {
 
   Future<void> deleteTransactions(int id) async {
     final db = await database;
+    final rows = db.select('SELECT image_path FROM transactions WHERE id = ?', [
+      id,
+    ]);
     db.execute('DELETE FROM transactions WHERE id = ?', [id]);
+
+    if (rows.isNotEmpty) {
+      await ImageStore.delete(rows.first['image_path'] as String?);
+    }
   }
 }

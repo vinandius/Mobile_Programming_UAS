@@ -302,7 +302,7 @@ class DbHelper {
         t.note,
         t.accountId,
         t.toAccountId,
-        t.imagePath,
+        encodeImages(t.images),
       ],
     );
   }
@@ -334,7 +334,7 @@ class DbHelper {
         t.note,
         t.accountId,
         t.toAccountId,
-        t.imagePath,
+        encodeImages(t.images),
         t.id,
       ],
     );

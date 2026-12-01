@@ -23,17 +23,48 @@ class TransPage extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const MonthSelector(),
-          bottom: const TabBar(
-            labelColor: Colors.black,
-            unselectedLabelColor: Colors.grey,
-            indicatorColor: Color(0xFF00897B),
-            tabs: [
-              Tab(text: 'Daily'),
-              Tab(text: 'Calendar'),
-              Tab(text: 'Month'),
-              Tab(text: 'Total'),
-              Tab(text: 'Note'),
-            ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(kTextTabBarHeight),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const TabBar(
+                  labelColor: Colors.black,
+                  unselectedLabelColor: Colors.grey,
+                  indicatorColor: Color(0xFF00897B),
+                  tabs: [
+                    Tab(text: 'Daily'),
+                    Tab(text: 'Calendar'),
+                    Tab(text: 'Month'),
+                    Tab(text: 'Total'),
+                    Tab(text: 'Note'),
+                  ],
+                ),
+                IgnorePointer(
+                  child: SizedBox(
+                    height: 24,
+                    child: Row(
+                      children: List.generate(5, (index) {
+                        return Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: index < 4
+                                  ? Border(
+                                      right: BorderSide(
+                                        color: Colors.grey,
+                                        width: 1,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         body: Column(

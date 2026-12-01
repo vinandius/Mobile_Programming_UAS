@@ -11,7 +11,7 @@ class SummaryRow extends StatelessWidget {
     return Expanded(
       child: Column(
         children: [
-          Text(label, style: TextStyle(fontSize: 12, color: Colors.black)),
+          Text(label, style: TextStyle(fontSize: 15, color: Colors.black)),
           SizedBox(height: 4),
           Text(
             formatRupiah(value),
@@ -26,18 +26,26 @@ class SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: IntrinsicHeight(
-        child: Row(
-          children: [
-            _cell('Income', summary.income, incomeColor),
-            VerticalDivider(width: 1),
-            _cell('Expense', summary.expense, expenseColor),
-            VerticalDivider(width: 1),
-            _cell('Total', summary.balance, Colors.black),
-          ],
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16),
+      child: Card(
+        color: Colors.white,
+        child: Padding(
+          padding: EdgeInsets.all(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: IntrinsicHeight(
+              child: Row(
+                children: [
+                  _cell('Income', summary.income, incomeColor),
+                  VerticalDivider(width: 1),
+                  _cell('Expense', summary.expense, expenseColor),
+                  VerticalDivider(width: 1),
+                  _cell('Total', summary.balance, Colors.black),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

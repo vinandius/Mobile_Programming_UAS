@@ -16,7 +16,7 @@ class StatsPage extends ConsumerStatefulWidget {
 }
 
 class _StatsPageState extends ConsumerState<StatsPage> {
-  String _type = 'expense';
+  String _type = 'income';
 
   Future<void> _pickRange() async {
     final current = ref.read(statsPeriodProvider).range;
@@ -62,6 +62,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             child: SizedBox(
               width: double.infinity,
               child: SegmentedButton<String>(
+                showSelectedIcon: false,
                 segments: [
                   ButtonSegment(value: 'income', label: Text('Income')),
                   ButtonSegment(value: 'expense', label: Text('Expense')),

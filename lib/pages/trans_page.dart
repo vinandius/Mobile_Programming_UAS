@@ -11,90 +11,73 @@ import '../widgets/monthly_tab.dart';
 import '../widgets/note_tab.dart';
 import '../widgets/total_tab.dart';
 
-class TransPage extends ConsumerWidget {
+class TransPage extends ConsumerStatefulWidget {
   const TransPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TransPage> createState() => _TransPageState();
+}
+
+class _TransPageState extends ConsumerState<TransPage> {
+  int _selectedTab = 0;
+
+  static const _tabLabels = ['Daily', 'Calendar', 'Month', 'Total', 'Note'];
+
+  static const _tabs = [
+    DailyTab(),
+    CalendarTab(),
+    MonthlyTab(),
+    TotalTab(),
+    NoteTab(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
     final summary = ref.watch(monthlySummaryProvider);
 
-    return DefaultTabController(
-      length: 5,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const MonthSelector(),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(kTextTabBarHeight),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                const TabBar(
-                  labelColor: Colors.black,
-                  unselectedLabelColor: Colors.grey,
-                  indicatorColor: Color(0xFF00897B),
-                  tabs: [
-                    Tab(text: 'Daily'),
-                    Tab(text: 'Calendar'),
-                    Tab(text: 'Month'),
-                    Tab(text: 'Total'),
-                    Tab(text: 'Note'),
-                  ],
-                ),
-                IgnorePointer(
-                  child: SizedBox(
-                    height: 24,
-                    child: Row(
-                      children: List.generate(5, (index) {
-                        return Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              border: index < 4
-                                  ? Border(
-                                      right: BorderSide(
-                                        color: Colors.grey,
-                                        width: 1,
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                          ),
-                        );
-                      }),
+    return Scaffold(
+      appBar: AppBar(title: const MonthSelector()),
+      body: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.all(16),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<int>(
+                showSelectedIcon: false,
+                segments: [
+                  for (int i = 0; i < _tabLabels.length; i++)
+                    ButtonSegment<int>(
+                      value: i,
+                      label: Text(
+                        _tabLabels[i],
+                        style: TextStyle(fontSize: 12),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        body: Column(
-          children: [
-            SummaryRow(summary: summary),
-            const Expanded(
-              child: TabBarView(
-                physics: NeverScrollableScrollPhysics(),
-                children: [
-                  DailyTab(),
-                  CalendarTab(),
-                  MonthlyTab(),
-                  TotalTab(),
-                  NoteTab(),
                 ],
+                selected: {_selectedTab},
+                onSelectionChanged: (s) =>
+                    setState(() => _selectedTab = s.first),
               ),
             ),
-          ],
-        ),
-        floatingActionButton: FloatingActionButton(
-          backgroundColor: Color(0xFF00897B),
-          foregroundColor: Colors.white,
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AddTransactionPage()),
-            );
-          },
-          child: const Icon(Icons.add),
-        ),
+          ),
+          SummaryRow(summary: summary),
+          Expanded(
+            child: IndexedStack(index: _selectedTab, children: _tabs),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: Color(0xFF00897B),
+        foregroundColor: Colors.white,
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AddTransactionPage()),
+          );
+        },
+        child: const Icon(Icons.add),
       ),
     );
   }

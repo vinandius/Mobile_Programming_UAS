@@ -13,9 +13,9 @@ import '../utils/image_store.dart';
 import '../widgets/account_picker.dart';
 import '../widgets/category_grid.dart';
 import '../widgets/image_attach.dart';
+import '../widgets/attached_image.dart';
 
 class AddTransactionPage extends ConsumerStatefulWidget {
-  /// null = tambah transaksi baru, terisi = ubah transaksi yang ada
   final Transaction? existing;
 
   const AddTransactionPage({super.key, this.existing});
@@ -33,11 +33,13 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
   String _category = 'Food';
   DateTime _date = DateTime.now();
 
+  static const _maxImages = 5;
+
   int? _accountId;
   int? _toAccountId;
 
-  String? _savedNameImage;
-  XFile? _pickedImage;
+  List<String> _savedImages = [];
+  final List<XFile> _pickedImages = [];
 
   bool _saving = false;
   String? _error;
@@ -57,7 +59,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
       _date = e.date;
       _accountId = e.accountId;
       _toAccountId = e.toAccountId;
-      _savedNameImage = e.imagePath;
+      _savedImages = [...e.images];
     }
   }
 
@@ -99,9 +101,24 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
   }
 
   Future<void> _pickImage() async {
-    final file = await chooseImage(context);
-    if (file != null && mounted) {
-      setState(() => _pickedImage = file);
+    final files = await chooseImages(context);
+    if (files.isEmpty || !mounted) return;
+
+    final room = _maxImages - _savedImages.length - _pickedImages.length;
+    if (room <= 0) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Maximum $_maxImages photos')));
+      return;
+    }
+
+    setState(() => _pickedImages.addAll(files.take(room)));
+
+    if (files.length > room && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Only $room more photo(s) fit, the rest were skipped'),
+        ),
+      );
     }
   }
 
@@ -155,11 +172,9 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
 
       final note = _noteCtrl.text.trim();
 
-      var imageName = _savedNameImage;
-      final picked = _pickedImage;
-
-      if (picked != null) {
-        imageName = await ImageStore.save(picked);
+      final imageNames = [..._savedImages];
+      for (final file in _pickedImages) {
+        imageNames.add(await ImageStore.save(file));
       }
 
       final t = Transaction(
@@ -173,7 +188,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
         note: note.isEmpty ? null : note,
         accountId: fromId,
         toAccountId: toId,
-        imagePath: imageName,
+        images: imageNames,
       );
 
       final notifier = ref.read(transactionProvider.notifier);
@@ -184,10 +199,8 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
         await notifier.edit(t);
       }
 
-      final oldImage = widget.existing?.imagePath;
-
-      if (oldImage != null && oldImage != imageName) {
-        await ImageStore.delete(oldImage);
+      for (final old in widget.existing?.images ?? const <String>[]) {
+        if (!imageNames.contains(old)) await ImageStore.delete(old);
       }
 
       if (!mounted) return;
@@ -211,7 +224,11 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
     final accounts = ref.watch(accountProvider).value ?? [];
     final isTransfer = _type == 'transfer';
 
-    final hasImage = _pickedImage != null || _savedNameImage != null;
+    final images = [
+      for (final name in _savedImages) NoteImage(savedName: name),
+      for (final file in _pickedImages) NoteImage(picked: file),
+    ];
+    final hasImage = images.isNotEmpty;
 
     final fromId =
         _accountId ?? (accounts.isNotEmpty ? accounts.first.id : null);
@@ -250,6 +267,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
           : null;
 
       return DropdownButtonFormField<int>(
+        key: ValueKey(validId),
         initialValue: validId,
         isExpanded: true,
         decoration: underlineDecoration(),
@@ -260,7 +278,14 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
             child: Text(account.name),
           );
         }).toList(),
-        onChanged: onChanged,
+        onChanged: (id) {
+          setState(() {
+            _accountId = id;
+            if (_toAccountId == id) {
+              _toAccountId = _defaultTo(accounts, id);
+            }
+          });
+        },
       );
     }
 
@@ -430,12 +455,14 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
                 Padding(
                   padding: const EdgeInsets.only(left: labelWidth + 15),
                   child: ImageAdd(
-                    picked: _pickedImage,
-                    savedImageName: _savedNameImage,
-                    onRemoved: () {
+                    images: images,
+                    onRemove: (img) {
                       setState(() {
-                        _pickedImage = null;
-                        _savedNameImage = null;
+                        if (img.picked != null) {
+                          _pickedImages.remove(img.picked);
+                        } else {
+                          _savedImages.remove(img.savedName);
+                        }
                       });
                     },
                   ),

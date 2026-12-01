@@ -12,7 +12,7 @@ class DayHeader extends StatelessWidget {
     final s = daygroup.summary;
 
     return Container(
-      color: Colors.grey.shade100,
+      color: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
       child: Row(
         children: [
@@ -21,7 +21,10 @@ class DayHeader extends StatelessWidget {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(width: 8),
-          Text(dayNames[daygroup.day.weekday - 1]),
+          Text(
+            dayNames[daygroup.day.weekday - 1],
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           const Spacer(),
           Text(
             formatRupiah(s.income),

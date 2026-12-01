@@ -72,14 +72,31 @@ class DailyTab extends ConsumerWidget {
           return const Center(child: Text('No transaction'));
         }
 
-        return ListView(
-          children: [
-            for (final g in days) ...[
-              DayHeader(daygroup: g),
-              for (final t in g.items) _item(context, ref, t),
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(16, 4, 16, 80),
+          child: Column(
+            children: [
+              for (final g in days) ...[
+                Card(
+                  color: Colors.white,
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        DayHeader(daygroup: g),
+                        Divider(height: 1),
+                        for (int i = 0; i < g.items.length; i++) ...[
+                          _item(context, ref, g.items[i]),
+                          if (i < g.items.length - 1) Divider(height: 1),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
-            const SizedBox(height: 80),
-          ],
+          ),
         );
       },
     );

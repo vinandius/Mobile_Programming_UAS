@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/month_provider.dart';
 import '../widgets/month_selector.dart';
+import '../widgets/year_selector.dart';
 import '../widgets/summary_row.dart';
 import 'add_transaction_page.dart';
 import '../widgets/calendar_tab.dart';
@@ -26,7 +27,7 @@ class _TransPageState extends ConsumerState<TransPage> {
   static const _tabs = [
     DailyTab(),
     CalendarTab(),
-    MonthlyTab(),
+    MonthlyTab(showYearHeader: false),
     TotalTab(),
     NoteTab(),
   ];
@@ -36,7 +37,9 @@ class _TransPageState extends ConsumerState<TransPage> {
     final summary = ref.watch(monthlySummaryProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const MonthSelector()),
+      appBar: AppBar(
+        title: _selectedTab == 2 ? const YearSelector() : const MonthSelector(),
+      ),
       body: Column(
         children: [
           Padding(

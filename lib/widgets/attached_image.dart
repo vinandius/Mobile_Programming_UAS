@@ -5,6 +5,13 @@ import 'package:image_picker/image_picker.dart' show XFile;
 
 import '../utils/image_store.dart';
 
+class NoteImage {
+  final XFile? picked;
+  final String? savedName;
+
+  const NoteImage({this.picked, this.savedName});
+}
+
 class AttachedImmage extends StatelessWidget {
   final XFile? picked;
   final String? savedImageName;
@@ -44,7 +51,7 @@ class AttachedImmage extends StatelessWidget {
     if (p != null) return _image(File(p.path));
 
     final name = savedImageName;
-    if (name == null) return SizedBox.shrink();
+    if (name == null) return const SizedBox.shrink();
 
     return FutureBuilder<File>(
       future: ImageStore.fileOf(name),
@@ -53,7 +60,7 @@ class AttachedImmage extends StatelessWidget {
         if (file == null) {
           return SizedBox(
             height: height ?? 120,
-            child: Center(child: CircularProgressIndicator()),
+            child: const Center(child: CircularProgressIndicator()),
           );
         }
         return _image(file);

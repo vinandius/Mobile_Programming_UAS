@@ -80,7 +80,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
                     children: [
                       Center(
                         child: Text(
-                          '${isIncome ? 'Income' : 'Expense'}  ${formatRupiah(total)}',
+                          'Total:  ${formatRupiah(total)}',
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,

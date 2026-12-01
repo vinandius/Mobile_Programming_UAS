@@ -23,24 +23,24 @@ class PiechartLabel extends StatelessWidget {
 class _LabelItem {
   final Offset edge;
   final Offset elbow;
-  final double endX;
+  final Offset dir;
   final bool right;
-  final TextPainter name;
-  final TextPainter pct;
+  final String category;
+  final String pctText;
   final Color color;
+  final double height;
   double y;
 
   _LabelItem(
     this.edge,
     this.elbow,
-    this.endX,
+    this.dir,
     this.right,
-    this.name,
-    this.pct,
+    this.category,
+    this.pctText,
     this.color,
+    this.height,
   ) : y = elbow.dy;
-
-  double get height => name.height + pct.height;
 }
 
 class _PiePainter extends CustomPainter {
@@ -69,17 +69,22 @@ class _PiePainter extends CustomPainter {
     if (stats.isEmpty) return;
 
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = min(size.width * 0.22, size.height / 2 - 30);
+    final radius = min(size.width * 0.20, size.height / 2 - 28);
     final rect = Rect.fromCircle(center: center, radius: radius);
 
     final separator = Paint()
       ..color = Colors.white
-      ..strokeWidth = 2;
+      ..strokeWidth = 1.2;
 
-    const radialLead = 30.0;
-    const sideLead = 4.0;
-    const straightLead = 25.0;
-    const curve = 2.0;
+    const radialLead = 22.0;
+    const sideLead = 10.0;
+    const straightLead = 12.0;
+    const curve = 6.0;
+    const minGap = 4.0;
+
+    final itemHeight =
+        _line('Ag', 200).height + _line('0%', 200, bold: true).height;
+
     final items = <_LabelItem>[];
     final starts = <double>[];
     var start = -pi / 2;
@@ -92,90 +97,122 @@ class _PiePainter extends CustomPainter {
       canvas.drawArc(rect, start, sweep, true, Paint()..color = color);
 
       final mid = start + sweep / 2;
-      final dx = cos(mid);
-      final dy = sin(mid);
-      final right = dx >= 0;
+      final dir = Offset(cos(mid), sin(mid));
+      final right = dir.dx >= 0;
 
-      final edge = center + Offset(dx * radius, dy * radius);
-      final elbow =
-          center +
-          Offset(dx * (radius + radialLead), dy * (radius + radialLead));
-      final endX = elbow.dx + (right ? sideLead : -sideLead);
-
+      final edge = center + dir * radius;
+      final elbow = center + dir * (radius + radialLead);
       final pctText = s.percent < 1 ? '<1%' : '${s.percent.round()}%';
-      final maxWidth = max(30.0, right ? size.width - endX - 8 : endX - 8);
 
       items.add(
         _LabelItem(
           edge,
           elbow,
-          endX,
+          dir,
           right,
-          _line(s.category, maxWidth),
-          _line(pctText, maxWidth, bold: true),
+          s.category,
+          pctText,
           color,
+          itemHeight,
         ),
       );
       start += sweep;
     }
 
-    for (final a in starts) {
-      canvas.drawLine(
-        center,
-        center + Offset(cos(a) * radius, sin(a) * radius),
-        separator,
-      );
+    if (stats.length > 1) {
+      for (final a in starts) {
+        canvas.drawLine(
+          center,
+          center + Offset(cos(a) * radius, sin(a) * radius),
+          separator,
+        );
+      }
     }
 
     for (final side in [true, false]) {
       final group = items.where((i) => i.right == side).toList()
         ..sort((a, b) => a.y.compareTo(b.y));
 
-      for (var i = 1; i < group.length; i++) {
-        final minY =
-            group[i - 1].y + (group[i - 1].height + group[i].height) / 2 + 2;
+      if (group.isEmpty) continue;
+
+      for (var i = 0; i < group.length; i++) {
+        final minY = i == 0
+            ? group[i].height / 2 + 4
+            : group[i - 1].y +
+                  (group[i - 1].height + group[i].height) / 2 +
+                  minGap;
         if (group[i].y < minY) group[i].y = minY;
       }
+
+      // Tarik sedikit ke atas kalau menumpuk ke bawah
+      final topLimit = group.first.height / 2 + 4;
+      final excess = group.last.y - group.last.elbow.dy;
+      if (excess > 0 && group.first.y > topLimit) {
+        final shift = min(group.first.y - topLimit, excess / 2);
+        for (final item in group) {
+          item.y -= shift;
+        }
+      }
+
       for (var i = group.length - 1; i >= 0; i--) {
         final maxY = i == group.length - 1
-            ? size.height - group[i].height / 2
-            : group[i + 1].y - (group[i + 1].height + group[i].height) / 2 - 2;
+            ? size.height - group[i].height / 2 - 4
+            : group[i + 1].y -
+                  (group[i + 1].height + group[i].height) / 2 -
+                  minGap;
         if (group[i].y > maxY) group[i].y = maxY;
       }
     }
 
+    final safeRadius = radius + 22.0;
+
     for (final i in items) {
+      // Pastikan endX tidak pernah masuk ke dalam lingkaran pada posisi i.y
+      final dy = (i.y - center.dy).abs();
+      final minOffsetX = dy < safeRadius
+          ? sqrt(safeRadius * safeRadius - dy * dy)
+          : 16.0;
+      final naturalX = i.elbow.dx + (i.right ? sideLead : -sideLead);
+      final endX = i.right
+          ? max(naturalX, center.dx + minOffsetX)
+          : min(naturalX, center.dx - minOffsetX);
+
+      final maxWidth = max(30.0, i.right ? size.width - endX - 8 : endX - 8);
+      final name = _line(i.category, maxWidth);
+      final pct = _line(i.pctText, maxWidth, bold: true);
+
       final linePaint = Paint()
         ..color = i.color
         ..strokeWidth = 1.5
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round;
 
-      final dir = (i.edge - center) / radius;
-      final straightEnd = center + dir * (radius + straightLead);
+      final straightEnd = center + i.dir * (radius + straightLead);
+      final dxSpan = (endX - straightEnd.dx).abs();
+      final c = min(curve, dxSpan * 0.45);
 
       final path = Path()
         ..moveTo(i.edge.dx, i.edge.dy)
         ..lineTo(straightEnd.dx, straightEnd.dy)
         ..cubicTo(
-          straightEnd.dx + dir.dx * curve,
-          straightEnd.dy + dir.dy * curve,
-          i.endX + (i.right ? -curve : curve),
+          straightEnd.dx + i.dir.dx * c,
+          straightEnd.dy + i.dir.dy * c,
+          endX + (i.right ? -c : c),
           i.y,
-          i.endX,
+          endX,
           i.y,
         );
       canvas.drawPath(path, linePaint);
 
       final top = i.y - i.height / 2;
       if (i.right) {
-        final x = i.endX + 4;
-        i.name.paint(canvas, Offset(x, top));
-        i.pct.paint(canvas, Offset(x, top + i.name.height));
+        final x = endX + 4;
+        name.paint(canvas, Offset(x, top));
+        pct.paint(canvas, Offset(x, top + name.height));
       } else {
-        final x = i.endX - 4;
-        i.name.paint(canvas, Offset(x - i.name.width, top));
-        i.pct.paint(canvas, Offset(x - i.pct.width, top + i.name.height));
+        final x = endX - 4;
+        name.paint(canvas, Offset(x - name.width, top));
+        pct.paint(canvas, Offset(x - pct.width, top + name.height));
       }
     }
   }

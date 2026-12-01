@@ -34,7 +34,10 @@ class AccountsPage extends ConsumerWidget {
     return Expanded(
       child: Column(
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: Colors.black),
+          ),
           const SizedBox(height: 4),
           Text(
             formatRupiah(value),
@@ -49,12 +52,19 @@ class AccountsPage extends ConsumerWidget {
 
   Widget _groupHeader(String group, int total) {
     return Container(
-      color: Colors.grey.shade50,
+      color: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
-          Text(group, style: const TextStyle(fontWeight: FontWeight.bold)),
-          const Spacer(),
+          Expanded(
+            child: Text(
+              group,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(width: 8),
           Text(
             formatRupiah(total),
             style: TextStyle(
@@ -71,6 +81,7 @@ class AccountsPage extends ConsumerWidget {
     final primary = Theme.of(context).colorScheme.primary;
 
     return ListTile(
+      contentPadding: EdgeInsets.symmetric(horizontal: 16),
       tileColor: Colors.white,
       leading: CircleAvatar(
         backgroundColor: primary.withValues(alpha: 0.12),
@@ -100,6 +111,35 @@ class AccountsPage extends ConsumerWidget {
     );
   }
 
+  Widget _sectionCard(
+    BuildContext context,
+    String group,
+    List<Accounts> accounts,
+    Map<int, int> balances,
+  ) {
+    final items = accounts.where((a) => a.group == group).toList();
+    final total = items.fold<int>(0, (s, a) => s + (balances[a.id] ?? 0));
+
+    return Card(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            _groupHeader(group, total),
+            const Divider(height: 1),
+            for (int i = 0; i < items.length; i++) ...[
+              _tile(context, items[i], balances[items[i].id] ?? 0),
+              if (i < items.length - 1) const Divider(height: 1),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final accountsAsync = ref.watch(accountProvider);
@@ -118,7 +158,6 @@ class AccountsPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Accounts'),
-        centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
@@ -126,6 +165,10 @@ class AccountsPage extends ConsumerWidget {
             onPressed: () => _openForm(context),
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1),
+        ),
       ),
       body: accountsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -141,32 +184,56 @@ class AccountsPage extends ConsumerWidget {
             ...accounts.map((a) => a.group),
           };
 
+          final visibleGroups = [
+            for (final g in groupNames)
+              if (accounts.any((a) => a.group == g)) g,
+          ];
+
           return Column(
             children: [
-              Container(
-                color: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: IntrinsicHeight(
-                  child: Row(
-                    children: [
-                      _cell('Assets', assets, incomeColor),
-                      const VerticalDivider(width: 1),
-                      _cell('Liabilities', liabilities, expenseColor),
-                      const VerticalDivider(width: 1),
-                      _cell('Total', assets + liabilities, Colors.black87),
-                    ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Card(
+                  color: Colors.white,
+                  margin: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 20,
+                      horizontal: 12,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        children: [
+                          _cell('Assets', assets, incomeColor),
+                          const VerticalDivider(width: 1),
+                          _cell('Liabilities', liabilities, expenseColor),
+                          const VerticalDivider(width: 1),
+                          _cell('Total', assets + liabilities, Colors.black87),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-              const Divider(height: 1),
               Expanded(
                 child: accounts.isEmpty
                     ? const Center(child: Text('No accounts yet'))
-                    : ListView(
-                        children: [
-                          for (final g in groupNames)
-                            ..._section(context, g, accounts, balances),
-                        ],
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        child: Column(
+                          children: [
+                            for (int i = 0; i < visibleGroups.length; i++) ...[
+                              _sectionCard(
+                                context,
+                                visibleGroups[i],
+                                accounts,
+                                balances,
+                              ),
+                              if (i < visibleGroups.length - 1)
+                                const SizedBox(height: 12),
+                            ],
+                          ],
+                        ),
                       ),
               ),
             ],
@@ -188,11 +255,24 @@ class AccountsPage extends ConsumerWidget {
     final total = items.fold<int>(0, (s, a) => s + (balances[a.id] ?? 0));
 
     return [
-      _groupHeader(group, total),
-      for (final a in items) ...[
-        _tile(context, a, balances[a.id] ?? 0),
-        const Divider(height: 1),
-      ],
+      Card(
+        color: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        margin: EdgeInsets.symmetric(horizontal: 4),
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Column(
+            children: [
+              _groupHeader(group, total),
+              Divider(height: 1),
+              for (int i = 0; i < items.length; i++) ...[
+                _tile(context, items[i], balances[items[i].id] ?? 0),
+                if (i < items.length - 1) const Divider(height: 1),
+              ],
+            ],
+          ),
+        ),
+      ),
     ];
   }
 }

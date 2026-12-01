@@ -73,27 +73,29 @@ class DailyTab extends ConsumerWidget {
         }
 
         return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(16, 4, 16, 80),
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 80),
           child: Column(
             children: [
-              for (final g in days) ...[
+              for (int g = 0; g < days.length; g++) ...[
                 Card(
                   color: Colors.white,
                   clipBehavior: Clip.antiAlias,
+                  margin: EdgeInsets.symmetric(horizontal: 4),
                   child: Padding(
                     padding: EdgeInsets.all(16),
                     child: Column(
                       children: [
-                        DayHeader(daygroup: g),
+                        DayHeader(daygroup: days[g]),
                         Divider(height: 1),
-                        for (int i = 0; i < g.items.length; i++) ...[
-                          _item(context, ref, g.items[i]),
-                          if (i < g.items.length - 1) Divider(height: 1),
+                        for (int i = 0; i < days[g].items.length; i++) ...[
+                          _item(context, ref, days[g].items[i]),
+                          if (i < days[g].items.length - 1) Divider(height: 1),
                         ],
                       ],
                     ),
                   ),
                 ),
+                if (g < days.length - 1) const SizedBox(height: 12),
               ],
             ],
           ),

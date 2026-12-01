@@ -39,6 +39,10 @@ class _TransPageState extends ConsumerState<TransPage> {
     return Scaffold(
       appBar: AppBar(
         title: _selectedTab == 2 ? const YearSelector() : const MonthSelector(),
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1),
+        ),
       ),
       body: Column(
         children: [
@@ -66,6 +70,7 @@ class _TransPageState extends ConsumerState<TransPage> {
             ),
           ),
           SummaryRow(summary: summary),
+          SizedBox(height: 8),
           Expanded(
             child: IndexedStack(index: _selectedTab, children: _tabs),
           ),

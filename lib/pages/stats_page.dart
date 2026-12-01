@@ -54,6 +54,10 @@ class _StatsPageState extends ConsumerState<StatsPage> {
         actions: [
           StatsmodeSelector(value: period.mode, onChanged: _selectMode),
         ],
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1),
+        ),
       ),
       body: Column(
         children: [
@@ -63,7 +67,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
               width: double.infinity,
               child: SegmentedButton<String>(
                 showSelectedIcon: false,
-                segments: [
+                segments: const [
                   ButtonSegment(value: 'income', label: Text('Income')),
                   ButtonSegment(value: 'expense', label: Text('Expense')),
                 ],
@@ -72,87 +76,75 @@ class _StatsPageState extends ConsumerState<StatsPage> {
               ),
             ),
           ),
-          Expanded(
-            child: stats.isEmpty
-                ? Center(child: Text('No data found'))
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    children: [
-                      Center(
-                        child: Text(
-                          'Total:  ${formatRupiah(total)}',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      PiechartLabel(stats: stats),
-                      const SizedBox(height: 8),
-                      Card(
-                        color: Colors.white,
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            children: [
-                              for (int s = 0; s < stats.length; s++)
-                                Column(
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 6,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 56,
-                                            padding: const EdgeInsets.symmetric(
-                                              vertical: 6,
-                                            ),
-                                            alignment: Alignment.center,
-                                            decoration: BoxDecoration(
-                                              color: colorForCategory(
-                                                stats[s].category,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            child: Text(
-                                              stats[s].percent < 1
-                                                  ? '<1%'
-                                                  : '${stats[s].percent.round()}%',
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                          SizedBox(width: 12),
-                                          Expanded(
-                                            child: Text(stats[s].category),
-                                          ),
-                                          Text(
-                                            formatRupiah(stats[s].total),
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+          if (stats.isEmpty)
+            const Expanded(child: Center(child: Text('No data found')))
+          else ...[
+            Text(
+              'Total:  ${formatRupiah(total)}',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: PiechartLabel(stats: stats),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                child: Card(
+                  color: Colors.white,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      children: [
+                        for (int s = 0; s < stats.length; s++) ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 56,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 6,
+                                  ),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: colorForCategory(stats[s].category),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    stats[s].percent < 1
+                                        ? '<1%'
+                                        : '${stats[s].percent.round()}%',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
                                     ),
-                                    if (s != stats.length - 1)
-                                      Divider(height: 5),
-                                  ],
+                                  ),
                                 ),
-                            ],
+                                const SizedBox(width: 12),
+                                Expanded(child: Text(stats[s].category)),
+                                Text(
+                                  formatRupiah(stats[s].total),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
+                          if (s != stats.length - 1) const Divider(height: 5),
+                        ],
+                      ],
+                    ),
                   ),
-          ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

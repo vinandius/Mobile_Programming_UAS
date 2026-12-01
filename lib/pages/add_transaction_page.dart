@@ -10,7 +10,6 @@ import '../providers/account_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../utils/image_store.dart';
-import '../widgets/account_picker.dart';
 import '../widgets/category_grid.dart';
 import '../widgets/image_attach.dart';
 import '../widgets/attached_image.dart';

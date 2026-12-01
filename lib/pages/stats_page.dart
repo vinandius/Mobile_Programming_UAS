@@ -46,7 +46,6 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     final txs = ref.watch(statsTransactionsProvider);
     final stats = categoryStats(txs, _type);
     final total = stats.fold<int>(0, (a, s) => a + s.total);
-    final isIncome = _type == 'income';
     final period = ref.watch(statsPeriodProvider);
 
     return Scaffold(
@@ -90,54 +89,64 @@ class _StatsPageState extends ConsumerState<StatsPage> {
                       const SizedBox(height: 12),
                       PiechartLabel(stats: stats),
                       const SizedBox(height: 8),
-                      Container(
-                        padding: EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          children: [
-                            for (final s in stats)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 6,
-                                ),
-                                child: Row(
+                      Card(
+                        color: Colors.white,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            children: [
+                              for (int s = 0; s < stats.length; s++)
+                                Column(
                                   children: [
-                                    Container(
-                                      width: 56,
+                                    Padding(
                                       padding: const EdgeInsets.symmetric(
                                         vertical: 6,
                                       ),
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: colorForCategory(s.category),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        s.percent < 1
-                                            ? '<1%'
-                                            : '${s.percent.round()}%',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                        ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 56,
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 6,
+                                            ),
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: colorForCategory(
+                                                stats[s].category,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              stats[s].percent < 1
+                                                  ? '<1%'
+                                                  : '${stats[s].percent.round()}%',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                          SizedBox(width: 12),
+                                          Expanded(
+                                            child: Text(stats[s].category),
+                                          ),
+                                          Text(
+                                            formatRupiah(stats[s].total),
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    SizedBox(width: 12),
-                                    Expanded(child: Text(s.category)),
-                                    Text(
-                                      formatRupiah(s.total),
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+                                    if (s != stats.length - 1)
+                                      Divider(height: 5),
                                   ],
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],

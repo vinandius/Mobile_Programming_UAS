@@ -77,7 +77,6 @@ class SettingsPage extends ConsumerWidget {
           ),
           Card(
             color: Colors.white,
-            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
                 ListTile(
@@ -112,7 +111,6 @@ class SettingsPage extends ConsumerWidget {
           ),
           Card(
             color: Colors.white,
-            clipBehavior: Clip.antiAlias,
             child: ListTile(
               leading: const Icon(Icons.logout, color: Colors.red),
               title: const Text('Log out', style: TextStyle(color: Colors.red)),

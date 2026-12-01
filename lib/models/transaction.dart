@@ -1,3 +1,17 @@
+import 'dart:convert';
+
+String? encodeImages(List<String> names) {
+  return names.isEmpty ? null : jsonEncode(names);
+}
+
+List<String> decodeImages(String? raw) {
+  if (raw == null || raw.isEmpty) return const [];
+  if (raw.startsWith('[')) {
+    return [for (final e in jsonDecode(raw) as List) e as String];
+  }
+  return [raw];
+}
+
 class Transaction {
   final int? id;
   final int userId;
@@ -9,7 +23,7 @@ class Transaction {
   final String? note;
   final int accountId;
   final int? toAccountId;
-  final String? imagePath;
+  final List<String> images;
 
   Transaction({
     this.id,
@@ -22,7 +36,7 @@ class Transaction {
     required this.accountId,
     this.toAccountId,
     this.note,
-    this.imagePath,
+    this.images = const [],
   });
 
   Map<String, dynamic> toMap() {
@@ -37,7 +51,7 @@ class Transaction {
       'note': note,
       'account_id': accountId,
       'to_account_id': toAccountId,
-      'image_path': imagePath,
+      'image_path': encodeImages(images),
     };
   }
 
@@ -53,7 +67,7 @@ class Transaction {
       note: map['note'] as String?,
       accountId: map['account_id'] as int,
       toAccountId: map['to_account_id'] as int?,
-      imagePath: map['image_path'] as String?,
+      images: decodeImages(map['image_path'] as String?),
     );
   }
 }

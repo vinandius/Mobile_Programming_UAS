@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 
 import '../models/accounts.dart';
 import '../models/category.dart';
@@ -8,10 +9,13 @@ import '../models/transaction.dart';
 import '../providers/account_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/transaction_provider.dart';
+import '../utils/image_store.dart';
 import '../widgets/account_picker.dart';
 import '../widgets/category_grid.dart';
+import '../widgets/image_attach.dart';
 
 class AddTransactionPage extends ConsumerStatefulWidget {
+  /// null = tambah transaksi baru, terisi = ubah transaksi yang ada
   final Transaction? existing;
 
   const AddTransactionPage({super.key, this.existing});
@@ -28,15 +32,22 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
   String _type = 'expense';
   String _category = 'Food';
   DateTime _date = DateTime.now();
+
   int? _accountId;
   int? _toAccountId;
+
+  String? _savedNameImage;
+  XFile? _pickedImage;
+
   bool _saving = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+
     final e = widget.existing;
+
     if (e != null) {
       _type = e.type;
       _titleCtrl.text = e.title;
@@ -46,6 +57,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
       _date = e.date;
       _accountId = e.accountId;
       _toAccountId = e.toAccountId;
+      _savedNameImage = e.imagePath;
     }
   }
 
@@ -80,15 +92,28 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
     );
-    if (picked != null) setState(() => _date = picked);
+
+    if (picked != null && mounted) {
+      setState(() => _date = picked);
+    }
+  }
+
+  Future<void> _pickImage() async {
+    final file = await chooseImage(context);
+    if (file != null && mounted) {
+      setState(() => _pickedImage = file);
+    }
   }
 
   Future<void> _save() async {
+    if (_saving) return;
+
     final accounts = ref.read(accountProvider).value ?? [];
     final isTransfer = _type == 'transfer';
 
     final fromId =
         _accountId ?? (accounts.isNotEmpty ? accounts.first.id : null);
+
     final toId = isTransfer
         ? (_toAccountId ?? _defaultTo(accounts, fromId))
         : null;
@@ -97,19 +122,22 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
     final nominal = int.tryParse(_nominalCtrl.text.trim());
 
     if (fromId == null) {
-      setState(() => _error = 'No Account found!');
+      setState(() => _error = 'Account not available');
       return;
     }
+
     if (!isTransfer && title.isEmpty) {
       setState(() => _error = 'Title can not be empty!');
       return;
     }
+
     if (nominal == null || nominal <= 0) {
-      setState(() => _error = 'Nominal have to be more than 0!');
+      setState(() => _error = 'Nominal must be more than 0');
       return;
     }
+
     if (isTransfer && (toId == null || toId == fromId)) {
-      setState(() => _error = 'Account can not be same!');
+      setState(() => _error = 'Account origin and target can not be same!');
       return;
     }
 
@@ -118,31 +146,64 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
       _error = null;
     });
 
-    final user = ref.read(currentUserProvider)!;
-    final note = _noteCtrl.text.trim();
+    try {
+      final user = ref.read(currentUserProvider);
 
-    final t = Transaction(
-      id: widget.existing?.id,
-      userId: user.id!,
-      title: title.isEmpty ? 'Transfer' : title,
-      nominal: nominal,
-      type: _type,
-      category: isTransfer ? 'Transfer' : _category,
-      date: _date,
-      note: note.isEmpty ? null : note,
-      accountId: fromId,
-      toAccountId: toId,
-    );
+      if (user == null || user.id == null) {
+        throw Exception('User not logged in');
+      }
 
-    final notifier = ref.read(transactionProvider.notifier);
-    if (widget.existing == null) {
-      await notifier.add(t);
-    } else {
-      await notifier.edit(t);
+      final note = _noteCtrl.text.trim();
+
+      var imageName = _savedNameImage;
+      final picked = _pickedImage;
+
+      if (picked != null) {
+        imageName = await ImageStore.save(picked);
+      }
+
+      final t = Transaction(
+        id: widget.existing?.id,
+        userId: user.id!,
+        title: title.isEmpty ? 'Transfer' : title,
+        nominal: nominal,
+        type: _type,
+        category: isTransfer ? 'Transfer' : _category,
+        date: _date,
+        note: note.isEmpty ? null : note,
+        accountId: fromId,
+        toAccountId: toId,
+        imagePath: imageName,
+      );
+
+      final notifier = ref.read(transactionProvider.notifier);
+
+      if (widget.existing == null) {
+        await notifier.add(t);
+      } else {
+        await notifier.edit(t);
+      }
+
+      final oldImage = widget.existing?.imagePath;
+
+      if (oldImage != null && oldImage != imageName) {
+        await ImageStore.delete(oldImage);
+      }
+
+      if (!mounted) return;
+
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Failed to save transaction: $e';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
     }
-
-    if (!mounted) return;
-    Navigator.pop(context);
   }
 
   @override
@@ -150,9 +211,58 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
     final accounts = ref.watch(accountProvider).value ?? [];
     final isTransfer = _type == 'transfer';
 
+    final hasImage = _pickedImage != null || _savedNameImage != null;
+
     final fromId =
         _accountId ?? (accounts.isNotEmpty ? accounts.first.id : null);
+
     final toId = _toAccountId ?? _defaultTo(accounts, fromId);
+
+    const labelWidth = 70.0;
+
+    InputDecoration underlineDecoration({String? hint}) {
+      return InputDecoration(
+        hintText: hint,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        border: const UnderlineInputBorder(),
+        enabledBorder: const UnderlineInputBorder(),
+      );
+    }
+
+    Widget fieldRow(String labelText, Widget field) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(width: labelWidth, child: Text(labelText)),
+          const SizedBox(width: 15),
+          Expanded(child: field),
+        ],
+      );
+    }
+
+    Widget accountDropdown({
+      required int? selectedId,
+      required ValueChanged<int?> onChanged,
+    }) {
+      final validId = accounts.any((a) => a.id == selectedId)
+          ? selectedId
+          : null;
+
+      return DropdownButtonFormField<int>(
+        initialValue: validId,
+        isExpanded: true,
+        decoration: underlineDecoration(),
+        icon: const Icon(Icons.arrow_drop_down),
+        items: accounts.map((account) {
+          return DropdownMenuItem<int>(
+            value: account.id,
+            child: Text(account.name),
+          );
+        }).toList(),
+        onChanged: onChanged,
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -160,116 +270,212 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(15),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'income', label: Text('Income')),
-                  ButtonSegment(value: 'expense', label: Text('Expense')),
-                  ButtonSegment(value: 'transfer', label: Text('Transfer')),
-                ],
-                selected: {_type},
-                onSelectionChanged: (s) => setState(() {
-                  _type = s.first;
-                  if (_type != 'transfer') {
-                    _category = _currentCategories.first.name;
-                  }
-                }),
-              ),
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.calendar_today),
-                  label: Text('${_date.day}/${_date.month}/${_date.year}'),
-                  onPressed: _pickDate,
-                  style: OutlinedButton.styleFrom(
-                    alignment: Alignment.centerLeft,
+                child: SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'income', label: Text('Income')),
+                    ButtonSegment(value: 'expense', label: Text('Expense')),
+                    ButtonSegment(value: 'transfer', label: Text('Transfer')),
+                  ],
+                  selected: {_type},
+                  onSelectionChanged: (s) {
+                    setState(() {
+                      _type = s.first;
+
+                      if (_type != 'transfer') {
+                        _category = _currentCategories.first.name;
+                      }
+                    });
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 25),
+
+              if (!isTransfer) ...[
+                fieldRow(
+                  'Title',
+                  TextField(
+                    controller: _titleCtrl,
+                    decoration: underlineDecoration(),
                   ),
                 ),
-              ),
-              const SizedBox(height: 15),
-              TextField(
-                controller: _titleCtrl,
-                decoration: InputDecoration(
-                  labelText: isTransfer ? 'Title (optional)' : 'Title',
-                  border: const UnderlineInputBorder(),
+                const SizedBox(height: 25),
+              ],
+
+              fieldRow(
+                'Amount',
+                TextField(
+                  controller: _nominalCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: underlineDecoration().copyWith(prefixText: 'Rp '),
                 ),
               ),
-              const SizedBox(height: 15),
-              TextField(
-                controller: _nominalCtrl,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Nominal',
-                  prefixText: 'Rp ',
-                  border: UnderlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 15),
+
+              const SizedBox(height: 25),
+
               if (isTransfer) ...[
-                AccountPicker(
-                  label: 'From',
-                  accounts: accounts,
-                  selectedId: fromId,
-                  onSelected: (id) => setState(() => _accountId = id),
+                fieldRow(
+                  'From',
+                  accountDropdown(
+                    selectedId: fromId,
+                    onChanged: (id) {
+                      setState(() {
+                        _accountId = id;
+
+                        if (_toAccountId == id) {
+                          _toAccountId = _defaultTo(accounts, id);
+                        }
+                      });
+                    },
+                  ),
                 ),
-                const SizedBox(height: 15),
-                AccountPicker(
-                  label: 'To',
-                  accounts: accounts,
-                  selectedId: toId,
-                  onSelected: (id) => setState(() => _toAccountId = id),
+
+                const SizedBox(height: 25),
+
+                fieldRow(
+                  'To',
+                  accountDropdown(
+                    selectedId: toId,
+                    onChanged: (id) {
+                      setState(() => _toAccountId = id);
+                    },
+                  ),
                 ),
               ] else ...[
-                AccountPicker(
-                  label: 'Account',
-                  accounts: accounts,
-                  selectedId: fromId,
-                  onSelected: (id) => setState(() => _accountId = id),
-                ),
-                const SizedBox(height: 15),
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Category',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                fieldRow(
+                  'Account',
+                  accountDropdown(
+                    selectedId: fromId,
+                    onChanged: (id) {
+                      setState(() => _accountId = id);
+                    },
                   ),
                 ),
-                const SizedBox(height: 8),
+
+                const SizedBox(height: 25),
+
+                const Text(
+                  'Category',
+                  style: TextStyle(fontWeight: FontWeight.w500),
+                ),
+
+                const SizedBox(height: 10),
+
                 CategoryGrid(
                   items: _currentCategories,
                   selected: _category,
-                  onSelected: (name) => setState(() => _category = name),
+                  onSelected: (name) {
+                    setState(() => _category = name);
+                  },
                 ),
               ],
-              const SizedBox(height: 15),
-              TextField(
-                controller: _noteCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Note (optional)',
-                  border: UnderlineInputBorder(),
+
+              const SizedBox(height: 25),
+
+              // Date
+              fieldRow(
+                'Date',
+                InkWell(
+                  onTap: _pickDate,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: const BoxDecoration(
+                      border: Border(bottom: BorderSide(color: Colors.grey)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('${_date.day}/${_date.month}/${_date.year}'),
+                        const Icon(Icons.arrow_drop_down),
+                      ],
+                    ),
+                  ),
                 ),
               ),
+
+              fieldRow(
+                'Note',
+                TextField(
+                  controller: _noteCtrl,
+                  decoration: underlineDecoration().copyWith(
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        hasImage
+                            ? Icons.photo_camera
+                            : Icons.photo_camera_outlined,
+                        color: hasImage
+                            ? Theme.of(context).colorScheme.primary
+                            : Colors.grey,
+                      ),
+                      tooltip: 'Add photo',
+                      onPressed: _pickImage,
+                    ),
+                    suffixIconConstraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
+                    ),
+                  ),
+                ),
+              ),
+
+              if (hasImage) ...[
+                const SizedBox(height: 15),
+                Padding(
+                  padding: const EdgeInsets.only(left: labelWidth + 15),
+                  child: ImageAdd(
+                    picked: _pickedImage,
+                    savedImageName: _savedNameImage,
+                    onRemoved: () {
+                      setState(() {
+                        _pickedImage = null;
+                        _savedNameImage = null;
+                      });
+                    },
+                  ),
+                ),
+              ],
+
               if (_error != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 15),
                 Text(_error!, style: const TextStyle(color: Colors.red)),
               ],
-              const SizedBox(height: 24),
+
+              const SizedBox(height: 25),
+
+              // Save
               SizedBox(
                 width: double.infinity,
+                height: 48,
                 child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF00796B),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                  ),
                   onPressed: _saving ? null : _save,
                   child: _saving
                       ? const SizedBox(
-                          height: 20,
                           width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : Text(widget.existing == null ? 'Save' : 'Save changes'),
                 ),
               ),
+
+              const SizedBox(height: 20),
             ],
           ),
         ),

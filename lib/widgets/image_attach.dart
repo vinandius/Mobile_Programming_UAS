@@ -4,7 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../pages/image_view_page.dart';
 import 'attached_image.dart';
 
-Future<XFile?> chooseImage(BuildContext context) async {
+Future<List<XFile>> chooseImages(BuildContext context) async {
   final source = await showModalBottomSheet<ImageSource>(
     context: context,
     builder: (ctx) => SafeArea(
@@ -25,82 +25,91 @@ Future<XFile?> chooseImage(BuildContext context) async {
       ),
     ),
   );
-  if (source == null) return null;
+  if (source == null) return [];
 
   try {
-    return await ImagePicker().pickImage(
-      source: source,
-      imageQuality: 80,
-      maxWidth: 1600,
-    );
+    final picker = ImagePicker();
+
+    if (source == ImageSource.camera) {
+      final photo = await picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
+      return photo == null ? [] : [photo];
+    }
+
+    return await picker.pickMultiImage(imageQuality: 80, maxWidth: 1600);
   } catch (e) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not open the ${source.name}')),
       );
     }
-    return null;
+    return [];
   }
 }
 
 class ImageAdd extends StatelessWidget {
-  final XFile? picked;
-  final String? savedImageName;
-  final VoidCallback onRemoved;
+  final List<NoteImage> images;
+  final ValueChanged<NoteImage> onRemove;
 
-  const ImageAdd({
-    super.key,
-    required this.picked,
-    required this.savedImageName,
-    required this.onRemoved,
-  });
+  const ImageAdd({super.key, required this.images, required this.onRemove});
 
   @override
   Widget build(BuildContext context) {
-    if (picked == null && savedImageName == null) {
-      return const SizedBox.shrink();
-    }
+    if (images.isEmpty) return const SizedBox.shrink();
 
-    return Stack(
-      children: [
-        GestureDetector(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ImageViewPage(
-                  picked: picked,
-                  savedImageName: savedImageName,
+    return SizedBox(
+      height: 96,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: images.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final img = images[i];
+
+          return Stack(
+            children: [
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          ImageViewPage(images: images, initialIndex: i),
+                    ),
+                  );
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(
+                    width: 96,
+                    height: 96,
+                    child: AttachedImage(
+                      picked: img.picked,
+                      savedImageName: img.savedName,
+                      height: 96,
+                    ),
+                  ),
                 ),
               ),
-            );
-          },
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: AttachedImmage(
-              picked: picked,
-              savedImageName: savedImageName,
-              height: 160,
-            ),
-          ),
-        ),
-        Positioned(
-          top: 6,
-          right: 6,
-          child: CircleAvatar(
-            radius: 16,
-            backgroundColor: Colors.black54,
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              iconSize: 18,
-              color: Colors.white,
-              icon: const Icon(Icons.close),
-              tooltip: 'Remove photo',
-              onPressed: onRemoved,
-            ),
-          ),
-        ),
-      ],
+              Positioned(
+                top: 3,
+                right: 3,
+                child: GestureDetector(
+                  onTap: () => onRemove(img),
+                  child: const CircleAvatar(
+                    radius: 11,
+                    backgroundColor: Colors.black54,
+                    child: Icon(Icons.close, size: 14, color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

@@ -12,13 +12,13 @@ class NoteImage {
   const NoteImage({this.picked, this.savedName});
 }
 
-class AttachedImmage extends StatelessWidget {
+class AttachedImage extends StatelessWidget {
   final XFile? picked;
   final String? savedImageName;
   final BoxFit fit;
   final double? height;
 
-  const AttachedImmage({
+  const AttachedImage({
     super.key,
     this.picked,
     this.savedImageName,

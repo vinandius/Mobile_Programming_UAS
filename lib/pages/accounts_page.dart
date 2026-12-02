@@ -242,37 +242,4 @@ class AccountsPage extends ConsumerWidget {
       ),
     );
   }
-
-  List<Widget> _section(
-    BuildContext context,
-    String group,
-    List<Accounts> accounts,
-    Map<int, int> balances,
-  ) {
-    final items = accounts.where((a) => a.group == group).toList();
-    if (items.isEmpty) return [];
-
-    final total = items.fold<int>(0, (s, a) => s + (balances[a.id] ?? 0));
-
-    return [
-      Card(
-        color: Colors.white,
-        clipBehavior: Clip.antiAlias,
-        margin: EdgeInsets.symmetric(horizontal: 4),
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Column(
-            children: [
-              _groupHeader(group, total),
-              Divider(height: 1),
-              for (int i = 0; i < items.length; i++) ...[
-                _tile(context, items[i], balances[items[i].id] ?? 0),
-                if (i < items.length - 1) const Divider(height: 1),
-              ],
-            ],
-          ),
-        ),
-      ),
-    ];
-  }
 }

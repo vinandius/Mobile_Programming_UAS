@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/month_provider.dart';
-import '../../utils/helpers.dart';
 import '../../widgets/transaction_tile.dart';
 import '../pages/add_transaction_page.dart';
 
@@ -21,6 +20,7 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
   Widget _dayCell(int day, DayGroup? g, {required bool isToday}) {
     final primary = Theme.of(context).colorScheme.primary;
     final selected = day == _selectedDay;
+    final hasTransactions = g != null && g.items.isNotEmpty;
 
     return InkWell(
       onTap: () => setState(() => _selectedDay = day),
@@ -33,25 +33,32 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
             width: isToday ? 2 : 1,
           ),
         ),
-        child: Column(
+        child: Stack(
           children: [
-            Text(
-              '$day',
-              style: TextStyle(
-                fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+            SizedBox.expand(
+              child: Column(
+                children: [
+                  Text(
+                    '$day',
+                    style: TextStyle(
+                      fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
+                ],
               ),
             ),
-            if (g != null && g.summary.income > 0)
-              Text(
-                formatCompact(g.summary.income),
-                maxLines: 1,
-                style: TextStyle(color: incomeColor, fontSize: 10),
-              ),
-            if (g != null && g.summary.expense > 0)
-              Text(
-                formatCompact(g.summary.expense),
-                maxLines: 1,
-                style: TextStyle(color: expenseColor, fontSize: 10),
+            if (hasTransactions)
+              Positioned(
+                bottom: 2,
+                right: 15,
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
           ],
         ),
@@ -77,71 +84,77 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
     final selectedGroup = _selectedDay == null ? null : byDay[_selectedDay];
 
     return SingleChildScrollView(
-      child: Column(
-        children: [
-          Container(
-            color: Colors.white,
-            padding: EdgeInsets.all(8),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    for (final w in _weekdays)
-                      Expanded(
-                        child: Center(
-                          child: Text(
-                            w,
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
+      padding: EdgeInsets.fromLTRB(16, 4, 16, 80),
+      child: Card(
+        color: Colors.white,
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      for (final w in _weekdays)
+                        Expanded(
+                          child: Center(
+                            child: Text(
+                              w,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                GridView.count(
-                  crossAxisCount: 7,
-                  shrinkWrap: true,
-                  physics: NeverScrollableScrollPhysics(),
-                  childAspectRatio: 0.85,
-                  children: [
-                    for (var i = 0; i < leading; i++) SizedBox.shrink(),
-                    for (var d = 1; d <= daysInMonth; d++)
-                      _dayCell(
-                        d,
-                        byDay[d],
-                        isToday: isThisMonth && d == now.day,
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          if (_selectedDay == null)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('Choose date to check'),
-            )
-          else if (selectedGroup == null)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('No transactions'),
-            )
-          else
-            for (final t in selectedGroup.items)
-              TransactionTile(
-                transaction: t,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => AddTransactionPage(existing: t),
-                    ),
-                  );
-                },
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  GridView.count(
+                    crossAxisCount: 7,
+                    shrinkWrap: true,
+                    physics: NeverScrollableScrollPhysics(),
+                    childAspectRatio: 0.85,
+                    children: [
+                      for (var i = 0; i < leading; i++) SizedBox.shrink(),
+                      for (var d = 1; d <= daysInMonth; d++)
+                        _dayCell(
+                          d,
+                          byDay[d],
+                          isToday: isThisMonth && d == now.day,
+                        ),
+                    ],
+                  ),
+                ],
               ),
-          const SizedBox(height: 80),
-        ],
+            ),
+            const Divider(height: 1),
+            if (_selectedDay == null)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('Choose date to check'),
+              )
+            else if (selectedGroup == null)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('No transactions'),
+              )
+            else
+              for (final t in selectedGroup.items)
+                TransactionTile(
+                  transaction: t,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AddTransactionPage(existing: t),
+                      ),
+                    );
+                  },
+                ),
+            const SizedBox(height: 80),
+          ],
+        ),
       ),
     );
   }

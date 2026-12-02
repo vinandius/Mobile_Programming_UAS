@@ -9,6 +9,13 @@ import 'package:sqlite3/sqlite3.dart';
 import '../models/accounts.dart';
 import '../models/transaction.dart';
 import '../models/user.dart';
+import '../utils/image_store.dart';
+
+enum ChangeEmailResult { success, wrongPassword, emailTaken }
+
+enum ChangePasswordResult { success, wrongPassword }
+
+enum ChangeNameResult { success, wrongPassword, nameTaken }
 
 class DbHelper {
   DbHelper._();
@@ -84,6 +91,38 @@ class DbHelper {
         rethrow;
       }
     }
+
+    if (version < 3) {
+      db.execute('BEGIN');
+      try {
+        db.execute(
+          "ALTER TABLE accounts ADD COLUMN group_type TEXT NOT NULL DEFAULT 'Account'",
+        );
+        db.execute(
+          "UPDATE accounts SET group_type = 'Cash' WHERE name = 'Cash'",
+        );
+        db.execute(
+          "UPDATE accounts SET group_type = 'Card' WHERE name = 'Card'",
+        );
+        db.execute('PRAGMA user_version = 3');
+        db.execute('COMMIT');
+      } catch (e) {
+        db.execute('ROLLBACK');
+        rethrow;
+      }
+    }
+
+    if (version < 4) {
+      db.execute('BEGIN');
+      try {
+        db.execute('ALTER TABLE transactions ADD COLUMN image_path TEXT');
+        db.execute('PRAGMA user_version = 4');
+        db.execute('COMMIT');
+      } catch (e) {
+        db.execute('ROLLBACK');
+        rethrow;
+      }
+    }
   }
 
   String _hash(String password) {
@@ -102,10 +141,10 @@ class DbHelper {
       final userId = db.lastInsertRowId;
 
       for (final accountName in defaultAccounts) {
-        db.execute('INSERT INTO accounts (user_id, name) VALUES (?, ?)', [
-          userId,
-          accountName,
-        ]);
+        db.execute(
+          'INSERT INTO accounts (user_id, name, group_type) VALUES (?, ?, ?)',
+          [userId, accountName, accountName],
+        );
       }
       db.execute('COMMIT');
       return true;
@@ -125,6 +164,80 @@ class DbHelper {
     return User.fromMap(result.first);
   }
 
+  Future<ChangeNameResult> changeName({
+    required int userId,
+    required String newName,
+    required String password,
+  }) async {
+    final db = await database;
+
+    final owner = db.select(
+      'SELECT id FROM users WHERE id = ? AND password = ?',
+      [userId, _hash(password)],
+    );
+    if (owner.isEmpty) return ChangeNameResult.wrongPassword;
+
+    final taken = db.select('SELECT id FROM users WHERE name = ? AND id != ?', [
+      newName,
+      userId,
+    ]);
+    if (taken.isNotEmpty) return ChangeNameResult.nameTaken;
+
+    try {
+      db.execute('UPDATE users SET name = ? WHERE id = ?', [newName, userId]);
+    } on SqliteException {
+      return ChangeNameResult.nameTaken;
+    }
+    return ChangeNameResult.success;
+  }
+
+  Future<ChangeEmailResult> changeEmail({
+    required int userId,
+    required String newEmail,
+    required String password,
+  }) async {
+    final db = await database;
+
+    final owner = db.select(
+      'SELECT id FROM users WHERE id = ? AND password = ?',
+      [userId, _hash(password)],
+    );
+    if (owner.isEmpty) return ChangeEmailResult.wrongPassword;
+
+    final taken = db.select(
+      'SELECT id FROM users WHERE email = ? AND id != ?',
+      [newEmail, userId],
+    );
+    if (taken.isNotEmpty) return ChangeEmailResult.emailTaken;
+
+    try {
+      db.execute('UPDATE users SET email = ? WHERE id = ?', [newEmail, userId]);
+    } on SqliteException {
+      return ChangeEmailResult.emailTaken;
+    }
+    return ChangeEmailResult.success;
+  }
+
+  Future<ChangePasswordResult> changePassword({
+    required int userId,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final db = await database;
+
+    final owner = db.select(
+      'SELECT id FROM users WHERE id = ? AND password = ?',
+      [userId, _hash(currentPassword)],
+    );
+    if (owner.isEmpty) return ChangePasswordResult.wrongPassword;
+
+    db.execute('UPDATE users SET password = ? WHERE id = ?', [
+      _hash(newPassword),
+      userId,
+    ]);
+    return ChangePasswordResult.success;
+  }
+
   Future<List<Accounts>> getAccounts(int userId) async {
     final db = await database;
     const query = 'SELECT * FROM accounts WHERE user_id = ? ORDER BY id';
@@ -133,10 +246,10 @@ class DbHelper {
 
     if (result.isEmpty) {
       for (final accountName in defaultAccounts) {
-        db.execute('INSERT INTO accounts (user_id, name) VALUES (?, ?)', [
-          userId,
-          accountName,
-        ]);
+        db.execute(
+          'INSERT INTO accounts (user_id, name, group_type) VALUES (?, ?, ?)',
+          [userId, accountName, accountName],
+        );
       }
       result = db.select(query, [userId]);
     }
@@ -147,17 +260,56 @@ class DbHelper {
   Future<void> addAccount(Accounts a) async {
     final db = await database;
     db.execute(
-      'INSERT INTO accounts (user_id, name, initial_balance) VALUES (?, ?, ?)',
-      [a.userId, a.name, a.initialBalance],
+      '''
+      INSERT INTO accounts (user_id, name, group_type, initial_balance)
+      VALUES (?, ?, ?, ?)
+      ''',
+      [a.userId, a.name, a.group, a.initialBalance],
     );
   }
 
   Future<void> editAccount(Accounts a) async {
     final db = await database;
     db.execute(
-      'UPDATE accounts SET name = ?, initial_balance = ? WHERE id = ?',
-      [a.name, a.initialBalance, a.id],
+      '''
+      UPDATE accounts
+      SET name = ?, group_type = ?, initial_balance = ?
+      WHERE id = ?
+      ''',
+      [a.name, a.group, a.initialBalance, a.id],
     );
+  }
+
+  Future<void> deleteAccount(int accountId) async {
+    final db = await database;
+
+    final images = db
+        .select(
+          '''
+          SELECT image_path FROM transactions
+          WHERE (account_id = ? OR to_account_id = ?) AND image_path IS NOT NULL
+          ''',
+          [accountId, accountId],
+        )
+        .map((r) => r['image_path'] as String)
+        .toList();
+
+    db.execute('BEGIN');
+    try {
+      db.execute(
+        'DELETE FROM transactions WHERE account_id = ? OR to_account_id = ?',
+        [accountId, accountId],
+      );
+      db.execute('DELETE FROM accounts WHERE id = ?', [accountId]);
+      db.execute('COMMIT');
+    } catch (e) {
+      db.execute('ROLLBACK');
+      rethrow;
+    }
+
+    for (final name in images) {
+      await ImageStore.delete(name);
+    }
   }
 
   Future<void> addTransaction(Transaction t) async {
@@ -166,8 +318,8 @@ class DbHelper {
       '''
       INSERT INTO transactions
         (user_id, title, nominal, type, category, date, note,
-        account_id, to_account_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        account_id, to_account_id, image_path)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ''',
       [
         t.userId,
@@ -179,6 +331,7 @@ class DbHelper {
         t.note,
         t.accountId,
         t.toAccountId,
+        encodeImages(t.images),
       ],
     );
   }
@@ -198,7 +351,7 @@ class DbHelper {
       '''
       UPDATE transactions
       SET title = ?, nominal = ?, type = ?, category = ?, date = ?,
-          note = ?, account_id = ?, to_account_id = ?
+          note = ?, account_id = ?, to_account_id = ?, image_path = ?
       WHERE id = ?
       ''',
       [
@@ -210,6 +363,7 @@ class DbHelper {
         t.note,
         t.accountId,
         t.toAccountId,
+        encodeImages(t.images),
         t.id,
       ],
     );
@@ -217,6 +371,13 @@ class DbHelper {
 
   Future<void> deleteTransactions(int id) async {
     final db = await database;
+    final rows = db.select('SELECT image_path FROM transactions WHERE id = ?', [
+      id,
+    ]);
     db.execute('DELETE FROM transactions WHERE id = ?', [id]);
+
+    if (rows.isNotEmpty) {
+      await ImageStore.delete(rows.first['image_path'] as String?);
+    }
   }
 }

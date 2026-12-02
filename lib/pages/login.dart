@@ -18,6 +18,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _loading = false;
+  bool _hide = true;
   String? _error;
 
   @override
@@ -32,7 +33,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final pass = _passCtrl.text;
 
     if (email.isEmpty || pass.isEmpty) {
-      setState(() => _error = 'Email dan password wajib diisi');
+      setState(() => _error = 'Email and password can not be empty!');
       return;
     }
 
@@ -48,14 +49,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (user == null) {
       setState(() {
         _loading = false;
-        _error = 'Email atau password salah';
+        _error = 'Email or password is wrong!';
       });
       return;
     }
 
     ref.read(currentUserProvider.notifier).login(user);
 
-    // pushReplacement: halaman login dibuang, jadi tombol back tidak kembali ke login
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const MyHomePage()),
@@ -93,10 +93,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: _passCtrl,
-                  obscureText: true,
-                  decoration: const InputDecoration(
+                  obscureText: _hide,
+                  decoration: InputDecoration(
                     labelText: 'Password',
                     border: OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _hide ? Icons.visibility_off : Icons.visibility,
+                      ),
+                      onPressed: () => setState(() => _hide = !_hide),
+                    ),
                   ),
                 ),
                 if (_error != null) ...[

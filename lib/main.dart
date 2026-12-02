@@ -5,9 +5,8 @@ import 'package:money_manager/pages/trans_page.dart';
 import 'package:money_manager/pages/stats_page.dart';
 import 'package:money_manager/pages/accounts_page.dart';
 import 'package:money_manager/pages/login.dart';
-import 'package:money_manager/models/user.dart';
-import 'package:money_manager/pages/account.dart';
-import 'package:money_manager/providers/auth_provider.dart';
+
+import 'package:google_fonts/google_fonts.dart';
 
 import './providers/nav_provider.dart';
 
@@ -26,6 +25,7 @@ class MyApp extends StatelessWidget {
       title: 'Money Manager',
       theme: ThemeData(
         colorScheme: .fromSeed(seedColor: const Color(0xFF00897B)),
+        textTheme: GoogleFonts.plusJakartaSansTextTheme(),
       ),
       home: const LoginPage(),
     );

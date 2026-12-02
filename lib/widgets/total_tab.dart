@@ -75,13 +75,19 @@ class TotalTab extends ConsumerWidget {
                       Row(
                         children: [
                           Text(
-                            'Income ${formatRupiah(s.income)}',
-                            style: const TextStyle(color: incomeColor),
+                            '${formatRupiah(s.income)}',
+                            style: const TextStyle(
+                              color: incomeColor,
+                              fontSize: 8,
+                            ),
                           ),
                           const SizedBox(width: 16),
                           Text(
-                            'Expense ${formatRupiah(s.expense)}',
-                            style: const TextStyle(color: expenseColor),
+                            '${formatRupiah(s.expense)}',
+                            style: const TextStyle(
+                              color: expenseColor,
+                              fontSize: 8,
+                            ),
                           ),
                         ],
                       ),

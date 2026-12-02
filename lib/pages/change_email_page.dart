@@ -33,7 +33,7 @@ class _ChangeEmailPageState extends ConsumerState<ChangeEmailPage> {
     if (user == null) return;
 
     final newEmail = _emailCtrl.text.trim();
-    final password = _passwordCtrl.text.trim(); // sama seperti login & register
+    final password = _passwordCtrl.text.trim();
 
     if (newEmail.isEmpty || password.isEmpty) {
       setState(() => _error = 'All fields are required');

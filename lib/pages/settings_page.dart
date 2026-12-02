@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
 import '../providers/month_provider.dart';
 import '../providers/nav_provider.dart';
+import 'change_name_page.dart';
 import 'change_email_page.dart';
 import 'change_password_page.dart';
 import 'login.dart';
@@ -85,6 +86,18 @@ class SettingsPage extends ConsumerWidget {
             color: Colors.white,
             child: Column(
               children: [
+                ListTile(
+                  leading: const Icon(Icons.email_outlined),
+                  title: const Text('Change name'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ChangeNamePage()),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.email_outlined),
                   title: const Text('Change email'),

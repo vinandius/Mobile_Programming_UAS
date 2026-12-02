@@ -15,6 +15,8 @@ enum ChangeEmailResult { success, wrongPassword, emailTaken }
 
 enum ChangePasswordResult { success, wrongPassword }
 
+enum ChangeNameResult { success, wrongPassword, nameTaken }
+
 class DbHelper {
   DbHelper._();
   static final DbHelper instance = DbHelper._();
@@ -160,6 +162,33 @@ class DbHelper {
     );
     if (result.isEmpty) return null;
     return User.fromMap(result.first);
+  }
+
+  Future<ChangeNameResult> changeName({
+    required int userId,
+    required String newName,
+    required String password,
+  }) async {
+    final db = await database;
+
+    final owner = db.select(
+      'SELECT id FROM users WHERE id = ? AND password = ?',
+      [userId, _hash(password)],
+    );
+    if (owner.isEmpty) return ChangeNameResult.wrongPassword;
+
+    final taken = db.select('SELECT id FROM users WHERE name = ? AND id != ?', [
+      newName,
+      userId,
+    ]);
+    if (taken.isNotEmpty) return ChangeNameResult.nameTaken;
+
+    try {
+      db.execute('UPDATE users SET name = ? WHERE id = ?', [newName, userId]);
+    } on SqliteException {
+      return ChangeNameResult.nameTaken;
+    }
+    return ChangeNameResult.success;
   }
 
   Future<ChangeEmailResult> changeEmail({

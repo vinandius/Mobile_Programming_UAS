@@ -301,6 +301,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
               SizedBox(
                 width: double.infinity,
                 child: SegmentedButton<String>(
+                  showSelectedIcon: false,
                   segments: const [
                     ButtonSegment(value: 'income', label: Text('Income')),
                     ButtonSegment(value: 'expense', label: Text('Expense')),

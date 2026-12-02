@@ -5,7 +5,7 @@ import '../providers/stats_provider.dart';
 import '../utils/category_stats.dart';
 import '../utils/helpers.dart';
 import '../widgets/period_selector.dart';
-import '../widgets/piechart_label.dart';
+import '../widgets/piechart.dart';
 import '../widgets/statsmode_selector.dart';
 
 class StatsPage extends ConsumerStatefulWidget {
@@ -86,7 +86,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: PiechartLabel(stats: stats),
+              child: Piechart(stats: stats),
             ),
             const SizedBox(height: 12),
             Expanded(

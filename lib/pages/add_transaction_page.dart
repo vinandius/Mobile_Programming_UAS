@@ -277,14 +277,7 @@ class _AddTransactionPageState extends ConsumerState<AddTransactionPage> {
             child: Text(account.name),
           );
         }).toList(),
-        onChanged: (id) {
-          setState(() {
-            _accountId = id;
-            if (_toAccountId == id) {
-              _toAccountId = _defaultTo(accounts, id);
-            }
-          });
-        },
+        onChanged: onChanged,
       );
     }
 

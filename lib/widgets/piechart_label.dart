@@ -167,7 +167,6 @@ class _PiePainter extends CustomPainter {
     final safeRadius = radius + 22.0;
 
     for (final i in items) {
-      // Pastikan endX tidak pernah masuk ke dalam lingkaran pada posisi i.y
       final dy = (i.y - center.dy).abs();
       final minOffsetX = dy < safeRadius
           ? sqrt(safeRadius * safeRadius - dy * dy)

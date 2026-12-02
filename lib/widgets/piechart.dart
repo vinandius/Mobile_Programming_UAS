@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../utils/category_stats.dart';
 
-class PiechartLabel extends StatelessWidget {
+class Piechart extends StatelessWidget {
   final List<CategoryStat> stats;
   final double height;
 
-  const PiechartLabel({super.key, required this.stats, this.height = 280});
+  const Piechart({super.key, required this.stats, this.height = 280});
 
   @override
   Widget build(BuildContext context) {

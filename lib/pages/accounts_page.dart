@@ -39,11 +39,14 @@ class AccountsPage extends ConsumerWidget {
             style: const TextStyle(fontSize: 12, color: Colors.black),
           ),
           const SizedBox(height: 4),
-          Text(
-            formatRupiah(value),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: color, fontWeight: FontWeight.bold),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              formatRupiah(value),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: color, fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),

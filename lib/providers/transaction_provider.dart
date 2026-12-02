@@ -16,7 +16,7 @@ Summary summarize(Iterable<Transaction> list) {
       expense = expense - l.nominal;
     }
   }
-  return (income: income, expense: expense, balance: income - expense);
+  return (income: income, expense: expense, balance: income + expense);
 }
 
 class TransactionNotifier extends AsyncNotifier<List<Transaction>> {

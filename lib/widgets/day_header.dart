@@ -28,12 +28,12 @@ class DayHeader extends StatelessWidget {
           const Spacer(),
           Text(
             formatRupiah(s.income),
-            style: TextStyle(color: incomeColor, fontSize: 12),
+            style: TextStyle(color: incomeColor, fontSize: 8),
           ),
           const SizedBox(width: 12),
           Text(
             formatRupiah(s.expense),
-            style: TextStyle(color: expenseColor, fontSize: 12),
+            style: TextStyle(color: expenseColor, fontSize: 8),
           ),
         ],
       ),

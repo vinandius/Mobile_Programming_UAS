@@ -45,25 +45,13 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
                       fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
                     ),
                   ),
-                  if (g != null && g.summary.income > 0)
-                    Text(
-                      formatCompact(g.summary.income),
-                      maxLines: 1,
-                      style: TextStyle(color: incomeColor, fontSize: 10),
-                    ),
-                  if (g != null && g.summary.expense > 0)
-                    Text(
-                      formatCompact(g.summary.expense),
-                      maxLines: 1,
-                      style: TextStyle(color: expenseColor, fontSize: 10),
-                    ),
                 ],
               ),
             ),
             if (hasTransactions)
               Positioned(
                 bottom: 2,
-                right: 17,
+                right: 15,
                 child: Container(
                   width: 6,
                   height: 6,

@@ -98,7 +98,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(width: 120, child: Text('Current Password')),
+              SizedBox(height: 17, child: Text('Current Password')),
               SizedBox(height: 5),
               SizedBox(width: 32),
               TextField(
@@ -113,7 +113,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                 ),
               ),
               const SizedBox(height: 15),
-              const SizedBox(height: 16, child: Text('New Password')),
+              const SizedBox(height: 17, child: Text('New Password')),
               const SizedBox(height: 5),
               SizedBox(width: 32),
               TextField(
@@ -130,7 +130,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
                 ),
               ),
               SizedBox(height: 15),
-              const SizedBox(height: 16, child: Text('Confirm New Password')),
+              const SizedBox(height: 17, child: Text('Confirm New Password')),
               SizedBox(height: 5),
               SizedBox(width: 32),
               TextField(

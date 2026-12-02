@@ -13,11 +13,14 @@ class SummaryRow extends StatelessWidget {
         children: [
           Text(label, style: TextStyle(fontSize: 15, color: Colors.black)),
           SizedBox(height: 4),
-          Text(
-            formatRupiah(value),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: color),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              formatRupiah(value),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: color, fontSize: 14),
+            ),
           ),
         ],
       ),

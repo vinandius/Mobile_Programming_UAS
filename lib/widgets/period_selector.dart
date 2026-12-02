@@ -2,11 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/stats_provider.dart';
+import '../providers/month_provider.dart';
+import '../widgets/month_pick.dart';
 
 class PeriodSelector extends ConsumerWidget {
   final VoidCallback onPickRange;
 
   const PeriodSelector({super.key, required this.onPickRange});
+
+  Future<void> _pickMonth(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(selectedMonthProvider);
+
+    final picked = await showDialog<DateTime>(
+      context: context,
+      builder: (_) => MonthPickDialog(initial: current),
+    );
+
+    if (picked == null || !context.mounted) return;
+    ref.read(selectedMonthProvider.notifier).setMonth(picked);
+  }
 
   Widget build(BuildContext context, WidgetRef ref) {
     final period = ref.watch(statsPeriodProvider);
@@ -26,12 +40,12 @@ class PeriodSelector extends ConsumerWidget {
         Flexible(
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
-            onTap: isPeriod ? onPickRange : null,
+            onTap: isPeriod ? onPickRange : () => _pickMonth(context, ref),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(period.label, style: TextStyle(fontSize: 16)),
+                child: Text(period.label, style: TextStyle(fontSize: 18)),
               ),
             ),
           ),

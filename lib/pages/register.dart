@@ -31,17 +31,17 @@ class _RegisterPageState extends State<RegisterPage> {
     final password = _passwordCtrl.text.trim();
 
     if (name.isEmpty || email.isEmpty || password.isEmpty) {
-      setState(() => _error = 'Tidak ada yang boleh kosong');
+      setState(() => _error = 'No field can be empty');
       return;
     }
 
     if (!email.contains('@')) {
-      setState(() => _error = 'Email harus pake @');
+      setState(() => _error = 'Email must contain @');
       return;
     }
 
     if (password.length < 6) {
-      setState(() => _error = 'Password harus lebih dari 6');
+      setState(() => _error = 'Password must be more than 6 characters');
       return;
     }
 
@@ -57,14 +57,14 @@ class _RegisterPageState extends State<RegisterPage> {
     if (!ok) {
       setState(() {
         _loading = false;
-        _error = 'Email sudah terdaftar';
+        _error = 'Email already registered';
       });
       return;
     }
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Akun telah berhasil dibuat')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Account successfully created')),
+    );
     Navigator.pop(context);
   }
 
@@ -73,58 +73,68 @@ class _RegisterPageState extends State<RegisterPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Register')),
       body: SafeArea(
-        child: Column(
-          children: [
-            TextField(
-              controller: _nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _passwordCtrl,
-              obscureText: _hide,
-              decoration: InputDecoration(
-                labelText: 'Password',
-                border: OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  icon: Icon(_hide ? Icons.visibility_off : Icons.visibility),
-                  onPressed: () => setState(() => _hide = !_hide),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Make your account', style: TextStyle(fontSize: 24)),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Name',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
-              ),
-            ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _passwordCtrl,
+                  obscureText: _hide,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    border: OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _hide ? Icons.visibility_off : Icons.visibility,
+                      ),
+                      onPressed: () => setState(() => _hide = !_hide),
+                    ),
+                  ),
+                ),
 
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(_error!, style: TextStyle(color: Color(0xFF00897B))),
-            ],
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_error!, style: TextStyle(color: Color(0xFF00897B))),
+                ],
 
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _loading ? null : _register,
-                child: _loading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(),
-                      )
-                    : const Text('Register'),
-              ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _loading ? null : _register,
+                    child: _loading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(),
+                          )
+                        : const Text('Register'),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

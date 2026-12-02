@@ -21,7 +21,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Money Manager',
+      title: 'Finote',
       theme: ThemeData(
         colorScheme: .fromSeed(seedColor: const Color(0xFF00897B)),
         textTheme: GoogleFonts.plusJakartaSansTextTheme(),

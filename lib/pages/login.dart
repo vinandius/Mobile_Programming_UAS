@@ -78,7 +78,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Money Manager',
+                  'Finote',
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 32),
@@ -120,7 +120,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             width: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Masuk'),
+                        : const Text('Log In'),
                   ),
                 ),
                 TextButton(
@@ -130,7 +130,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       MaterialPageRoute(builder: (_) => const RegisterPage()),
                     );
                   },
-                  child: const Text('Belum punya akun? Daftar'),
+                  child: const Text('No account? Register'),
                 ),
               ],
             ),

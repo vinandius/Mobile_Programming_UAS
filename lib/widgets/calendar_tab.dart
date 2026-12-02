@@ -21,6 +21,7 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
   Widget _dayCell(int day, DayGroup? g, {required bool isToday}) {
     final primary = Theme.of(context).colorScheme.primary;
     final selected = day == _selectedDay;
+    final hasTransactions = g != null && g.items.isNotEmpty;
 
     return InkWell(
       onTap: () => setState(() => _selectedDay = day),
@@ -33,25 +34,44 @@ class _CalendarTabState extends ConsumerState<CalendarTab> {
             width: isToday ? 2 : 1,
           ),
         ),
-        child: Column(
+        child: Stack(
           children: [
-            Text(
-              '$day',
-              style: TextStyle(
-                fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+            SizedBox.expand(
+              child: Column(
+                children: [
+                  Text(
+                    '$day',
+                    style: TextStyle(
+                      fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
+                  if (g != null && g.summary.income > 0)
+                    Text(
+                      formatCompact(g.summary.income),
+                      maxLines: 1,
+                      style: TextStyle(color: incomeColor, fontSize: 10),
+                    ),
+                  if (g != null && g.summary.expense > 0)
+                    Text(
+                      formatCompact(g.summary.expense),
+                      maxLines: 1,
+                      style: TextStyle(color: expenseColor, fontSize: 10),
+                    ),
+                ],
               ),
             ),
-            if (g != null && g.summary.income > 0)
-              Text(
-                formatCompact(g.summary.income),
-                maxLines: 1,
-                style: TextStyle(color: incomeColor, fontSize: 10),
-              ),
-            if (g != null && g.summary.expense > 0)
-              Text(
-                formatCompact(g.summary.expense),
-                maxLines: 1,
-                style: TextStyle(color: expenseColor, fontSize: 10),
+            if (hasTransactions)
+              Positioned(
+                bottom: 2,
+                right: 17,
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
           ],
         ),
